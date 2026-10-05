@@ -147,21 +147,25 @@ class Create_DS(tk.Toplevel):
         """
         Initialise et prépare pour entrer le nb de parties, exos, questions
         """
+        ######
+        #TODO: Faire un test pour conserver d'éventuelles valeurs existantes
+        # avant de détruire tout
+        ######
+        
+        
         for i,spinbox in enumerate(self.spinbox_parties_list):
             spinbox.destroy()
             self.label_parties_list[i].destroy()
         self.spinbox_parties_list = []
         self.label_parties_list=[]
-        self.nb_exos=[]
+      
         for i in range(int(self.n_parties.get())):
-            val = tk.StringVar(value=1)
-            self.nb_exos.append(val)
-            self.spinbox_parties_list.append(ttk.Spinbox(self.cadre_parties,from_=1,to=10,
-                                           textvariable = val,
+            self.spinbox_parties_list.append(ttk.Spinbox(self.cadre_parties,from_=1,to=10, # textvariable = val,
                                            wrap = True,
                                            width = 3,
                                            command = self.init_exos))
             self.label_parties_list.append(ttk.Label(self.cadre_parties,text=PARTIES[i]+' ',font=("Palatino",14)))
+            self.spinbox_parties_list[-1].set(1)
         for i,spinbox in enumerate(self.spinbox_parties_list):
             self.label_parties_list[i].pack(side=tk.LEFT,fill = None,padx=5)#,side=tk.LEFT
             spinbox.pack(side=tk.LEFT,fill = None,padx=1)#side=tk.BOTTOM
@@ -192,16 +196,20 @@ class Create_DS(tk.Toplevel):
     def export_tree(self):
         """ Crée l'arbre de DS d'après les valeurs rentrées"""
         arbre = Arbre()
+        #Mise à jour du nb d'exos avec les valeurs des spinboxs
+        nb_exos =[]
+        for i,spinbox_val in enumerate(self.spinbox_parties_list):
+            nb_exos.append(int(spinbox_val.get()))
         for i in range(int(self.n_parties.get())):
             arbre.root.create_child(PARTIES[i])
-        for i in range(len(self.nb_exos)): #liste du nb d'exos par partie
+        for i in range(len(nb_exos)): #liste du nb d'exos par partie
             partie = arbre.root.children[i]
-            for j in range(int(self.nb_exos[i].get())): #nb d'exos de la partie i
+            for j in range(nb_exos[i]): #nb d'exos de la partie i
                 partie.create_child(f"{j+1}.")
         offset = 0 # pour se décaler dans la liste des exos en fonction des parties
-        for i in range(len(self.nb_exos)): #liste du nb d'exos par partie
+        for i in range(len(nb_exos)): #liste du nb d'exos par partie
             partie = arbre.root.children[i]
-            nb_exo_partie = int(self.nb_exos[i].get())
+            nb_exo_partie = nb_exos[i]
             for j in range(nb_exo_partie):
                 exo = partie.children[j]
                 nb_questions = int(self.spinbox_exos_list[j+offset].get())
@@ -221,22 +229,86 @@ class Bareme(tk.Toplevel):
     def __init__(self, parent, arbre : Arbre):
         super().__init__(parent)
         self.arbre = arbre
-        self.geometry('900x250')
+        self.geometry('1200x400')
         self.title('Barême')
         self.validate_bareme_button = ttk.Button(self,
                 text='Valider le barême',
                 command=self.validate)
-        self.validate_bareme_button.pack(expand=True,pady=5,side=tk.BOTTOM)
+        # self.validate_bareme_button.pack(expand=True,pady=5,side=tk.BOTTOM)
         self.validate_bareme_button.state(['disabled'])
         questions, bareme = self.arbre.parcours_enprof(self.arbre.root) # pour l'instant bareme est probablement rempli de None
-        ################
-        # TODO : utiliser le résultat de vibe pour insérer un tableau questio baremen éditable
-        ################
+
+        N_notes = len(bareme)
+        N_col = 20 # Nb de colonnes avant retour à la ligne
+        
+        # Grille : les colonnes s'alignent proprement
+        for i in range(N_col):
+            self.columnconfigure(i, weight=1)
+
+        labels,self.entries = [],[]
+        for i in range(N_notes):
+            # Ligne 1 : en-têtes (non modifiables)
+            lbl = ttk.Label(self, text=questions[i], anchor="center",
+                            relief="groove", padding=5)
+            lbl.grid(row=2*(i//N_col), column=i%N_col, sticky="nsew", padx=2, pady=2)
+            # Ligne 2 : valeurs modifiables
+            var = tk.StringVar(value="0")
+            var.trace_add('write',self.redo_the_sum)
+            # Si valeur change
+            entry = ttk.Entry(self, textvariable=var, justify="center")
+            entry.grid(row=2*(i//N_col)+1, column=i%N_col, sticky="nsew", padx=2, pady=2)
+            labels.append(lbl)
+            self.entries.append((entry, var))
+        
+        # Bonus
+        ttk.Label(self, text="BONUS",
+                   justify="center",
+                   font = ("Palatino",14),
+                   relief="groove").grid(row=2*((N_notes-1)//(N_col))+2, column=0, columnspan=2, pady=5)
+        self.bonus = tk.StringVar(value="0")
+        self.bonus.trace_add('write',self.redo_the_sum)
+        entry = ttk.Entry(self, textvariable=self.bonus, justify="center")
+        entry.grid(row=2*(i//N_col)+3, column=0,columnspan=2, sticky="nsew", padx=2, pady=2)
+
+        # Total
+        self.tot = tk.StringVar(value="0")
+        self.tot.set(0)
+        col = min(N_col-2, N_notes-2) # quand il y a moins de 20 notes
+        ttk.Label(self, text="TOTAL", justify="center",
+                  font = ("Palatino",14),
+                  relief="groove").grid(row=2*((N_notes-1)//(N_col))+2, column=col, columnspan=2, pady=5)
+        ttk.Entry(self, textvariable=self.tot, justify="center",state="readonly").grid(row=2*((N_notes-1)//(N_col))+3, column=col, columnspan=2, sticky="ew", pady=5)
+
+        ttk.Button(self, text="Afficher les valeurs",
+                command=lambda: print(self.lire_valeurs())
+                ).grid(row=2*((N_notes-1)//(N_col))+5, column=0, columnspan=N_col, sticky="ew", pady=5)
+    
+    def lire_valeurs(self) -> list:
+        # return [float(var.get()) for _, var in self.entries if var.get() !='']
+        liste = []
+        for _, var in self.entries:
+            if var.get() != '':
+                try:
+                    liste.append(float(var.get()))
+                except: ValueError
+        return liste
+        
+    def redo_the_sum(self,*args):
+        sum = 0 
+        for value in self.lire_valeurs():
+            sum+= value
+        if self.bonus.get() != '':
+            try:
+                sum+=float(self.bonus.get())
+            except: ValueError
+
+        self.tot.set(sum)
+
 
     def bareme_is_OK(self):
         """
         Test si le barême est OK (des nombres partout)
-        A appeler on change des spinbox ou autre.
+        A appeler on change des entry ou autre.
         """
         return True
     def validate(self):
