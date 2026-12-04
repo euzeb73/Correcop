@@ -39,16 +39,16 @@ class Input_grade(tk.Toplevel):
 
         #Le Slider de notes
         style = ttk.Style(self)        
-        style.configure("my.Horizontal.TScale" ,sliderlength = 150)
-        self.grade_button = ttkwidgets.TickScale(self,from_ =0, to=1,resolution=0.25, tickinterval=0.25,style="my.Horizontal.TScale")
-        self.grade_button.set(0.5)
+        style.configure("my.Horizontal.TScale" ,sliderlength = 50)
+        self.grade_button = ttkwidgets.TickScale(self,from_ =0, to=100,resolution=12.5, tickinterval=12.5,style="my.Horizontal.TScale")
+        self.grade_button.set(50)
         print(self.grade_button.__getattribute__('_resolution'))
         print(self.grade_button.get())
         
         # Le label qui contiendra le gif
         self.img_label = ttk.Label(self)
 
-        # Un cadre pour les bouttons commantaires
+        # Un cadre pour les bouttons commentaires
         frame2 = ttk.Frame(self)
         
         self.jpp = ttk.Button(frame2,
@@ -66,19 +66,6 @@ class Input_grade(tk.Toplevel):
         self.jpp.pack(side= tk.LEFT)
         self.non.pack(side= tk.LEFT)
         self.oui.pack()
-        # self.report_button = ttk.Button(self,
-        #         text='BILAN',
-        #         command=self.report)
-        # self.report_button.state(['disabled'])
-        
-        # self.load_class_button = ttk.Button(self,
-        #         text='Charger une classe',
-        #         command=self.load_class)
-        
-        # self.input_button = ttk.Button(self,
-        #         text='Saisir les notes',
-        #         command=self.input)
-        # self.input_button.state(['disabled'])
 
         # Placement des bouttons
         frame.pack(expand=True)

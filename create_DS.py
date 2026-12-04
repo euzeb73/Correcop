@@ -2,7 +2,6 @@ import tkinter as tk
 from tkinter import ttk
 
 """
-
 TODO (Plus tard): importer parties et alphabet du fichier config.json
 """
 
@@ -62,7 +61,7 @@ class Arbre():
         return self.parcours_enprof(self.root)
     def parcours_enprof(self,noeud : Noeud):
         """
-        Fonction récursive de parcour de l'arbre qui renvoie la liste des noms des noeuds et des data
+        Fonction récursive de parcourt de l'arbre qui renvoie la liste des noms des noeuds et des data
         """
         if noeud.children:
             listeq = []
@@ -73,21 +72,41 @@ class Arbre():
             return listeq,listedata     
         else:
             return [noeud.fullname],[noeud.data]
-    def add_bareme(self,bareme):
+        
+class Bareme(Arbre):
+    def __init__(self):
+        super().__init__()
+        super.bonus = 0 #Points bonus pour la présentation
+    def add_bareme(self,bareme,bonus = 0):
         """
         Modifie les data des feuilles (questions) avec la liste des valeurs dans bareme
         ATENTION : détruit la liste bareme
         Pas de test pour voir si on a bien autant de notes que de feuilles (questions)
         """
-        self.add_bareme_recurs(self.root,bareme)
-    def add_bareme_recurs(self,noeud : Noeud,bareme):
+        self.add_bareme_recurs(self.root,bareme,bonus)
+    def add_bareme_recurs(self,noeud : Noeud,bareme,bonus):
         if noeud.children:
             for child in noeud.children:
                 self.add_bareme_recurs(child,bareme)
         else:
             note = bareme.pop(0)
             noeud.data = note
-            
+        self.bonus = bonus
+    
+class Copie(Bareme):
+    def __init__(self,bareme : Bareme):
+        """
+        Dans noeud.data, on met une liste avec [note,bareme]
+        """
+        super().__init__()
+        self.bonus_copie = 0
+        questions, points_bareme = bareme.get_question_list()
+        #On prépare avec 0 à toutes les questions
+        note_copie =[[0,pts] for pts in points_bareme]
+        self.add_bareme_recurs(self.root,note_copie,bareme.bonus)
+        #Maintenant les datas sont sous la forme: [note,bareme]
+
+
 
 
 
@@ -99,8 +118,16 @@ class Create_DS(tk.Toplevel):
     def __init__(self, parent):
         super().__init__(parent)
 
-        self.geometry('900x250')
+        self.geometry('900x300')
         self.title('Nouveau DS')
+        cadre = ttk.Frame(self)
+        ttk.Label(cadre,text='Nom du DS (sans le .json):').pack(expand=True,pady=5,side=tk.LEFT)
+        # nom = tk.StringVar()
+        self.DS_name =ttk.Entry(cadre)#,textvariable=nom)
+        # nom.set('NomduDS')
+        self.DS_name.insert(0,'NomduDS')
+        self.DS_name.pack(expand=True,pady=5, padx= 5)
+        cadre.pack(pady= 10)
         self.validate_DS_button = ttk.Button(self,
                 text='Valider et passer au barême',
                 command=self.enter_bareme)
@@ -150,6 +177,10 @@ class Create_DS(tk.Toplevel):
         ######
         #TODO: Faire un test pour conserver d'éventuelles valeurs existantes
         # avant de détruire tout
+        #
+        #Voire Tout réécrire en ajoutant sans rien détruire. Détruire si spinbox down
+        # Avec spinbox pour parties et exos par parties en blocant la possibilité de rentrer un truc
+        # Et des entry pour le nb de questions par exo.
         ######
         
         
@@ -192,6 +223,9 @@ class Create_DS(tk.Toplevel):
         for i,spinbox in enumerate(self.spinbox_exos_list):
             self.label_exos_list[i].pack(side=tk.LEFT,fill = None,padx=5)
             spinbox.pack(side=tk.LEFT,fill = None,padx=1)
+        for spins in self.spinbox_exos_list:
+            spins.set(1)
+        self.spinbox_exos_list[0].focus()
 
     def export_tree(self):
         """ Crée l'arbre de DS d'après les valeurs rentrées"""
@@ -221,21 +255,17 @@ class Create_DS(tk.Toplevel):
 
     def enter_bareme(self):
         arbre = self.export_tree()
-        window = Bareme(self,arbre)
+        window = Enter_Bareme(self,arbre)
         window.grab_set()
 
 
-class Bareme(tk.Toplevel):
+class Enter_Bareme(tk.Toplevel):
     def __init__(self, parent, arbre : Arbre):
         super().__init__(parent)
         self.arbre = arbre
         self.geometry('1200x400')
         self.title('Barême')
-        self.validate_bareme_button = ttk.Button(self,
-                text='Valider le barême',
-                command=self.validate)
-        # self.validate_bareme_button.pack(expand=True,pady=5,side=tk.BOTTOM)
-        self.validate_bareme_button.state(['disabled'])
+       
         questions, bareme = self.arbre.parcours_enprof(self.arbre.root) # pour l'instant bareme est probablement rempli de None
 
         N_notes = len(bareme)
@@ -259,7 +289,7 @@ class Bareme(tk.Toplevel):
             entry.grid(row=2*(i//N_col)+1, column=i%N_col, sticky="nsew", padx=2, pady=2)
             labels.append(lbl)
             self.entries.append((entry, var))
-        
+        self.entries[0][0].focus()
         # Bonus
         ttk.Label(self, text="BONUS",
                    justify="center",
@@ -279,12 +309,13 @@ class Bareme(tk.Toplevel):
                   relief="groove").grid(row=2*((N_notes-1)//(N_col))+2, column=col, columnspan=2, pady=5)
         ttk.Entry(self, textvariable=self.tot, justify="center",state="readonly").grid(row=2*((N_notes-1)//(N_col))+3, column=col, columnspan=2, sticky="ew", pady=5)
 
-        ttk.Button(self, text="Afficher les valeurs",
-                command=lambda: print(self.lire_valeurs())
-                ).grid(row=2*((N_notes-1)//(N_col))+5, column=0, columnspan=N_col, sticky="ew", pady=5)
-    
-    def lire_valeurs(self) -> list:
-        # return [float(var.get()) for _, var in self.entries if var.get() !='']
+        #Bouron validation
+        self.validate_button = ttk.Button(self, text="Valider le barême",
+                command=self.validate)
+        self.validate_button.grid(row=2*((N_notes-1)//(N_col))+5, column=0, columnspan=N_col, sticky="ew", pady=5)
+        self.validate_button.state(['disabled'])
+
+    def validate(self) -> list:
         liste = []
         for _, var in self.entries:
             if var.get() != '':
@@ -311,11 +342,7 @@ class Bareme(tk.Toplevel):
         A appeler on change des entry ou autre.
         """
         return True
-    def validate(self):
-        """
-        A executer quand on a fini de rentrer le bareme
-        """
-        pass
+    
 
 
 

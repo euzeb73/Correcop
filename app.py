@@ -1,7 +1,7 @@
 import tkinter as tk
 from tkinter import ttk
 from tkinter import filedialog
-from tkinter.messagebox import showerror
+from tkinter.messagebox import showerror, askokcancel
 import json
 import os
 from ttkthemes import ThemedTk
@@ -114,8 +114,10 @@ class App(tk.Tk):
 
     # Les actions
     def new_DS(self):
-        window = Create_DS(self)
-        window.grab_set()
+        if askokcancel(title='ATTENTION', message='Voulez vous vraiment créer un nouveau DS ?' \
+        ' \n (aucune note déjà entrée ne sera conservée)'):
+            window = Create_DS(self)
+            window.grab_set()
         
     def load_DS(self):
         path = filedialog.askopenfilename(filetypes=(("Data files", "*.json"),("Text files", "*.txt"),('All files', '*.*')),
