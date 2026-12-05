@@ -2,22 +2,36 @@ import tkinter as tk
 from tkinter import ttk
 import ttkwidgets
 import glob
+from PIL import Image, ImageTk
 from gif import Gif
 
 class Input_grade(tk.Toplevel):
     def __init__(self, parent):
         super().__init__(parent)
-
-        self.geometry('500x800')
+        largeur_ecran = self.winfo_screenwidth()
+        hauteur_ecran = self.winfo_screenheight()
+        # Fenêtre = moitié de l'écran, ancrée en haut à gauche (0, 0)
+        self.geometry(f"{largeur_ecran // 2}x{hauteur_ecran}+0+0")
+        # self.resizable(False, False)
+        
         self.title('Saisie des notes')
 
-        #Les gifs
-        self.load_gifs()
-        self.animation = None
-        self.nb_times_gif_played = 3
+        #Hauteur en pix des gif
+        size = round(3.5*hauteur_ecran/8) #350 pix pour un 800
 
         #L'image de fond vide pour remplacer les gifs
-        self.empty_img = tk.PhotoImage(file='vide.png')
+        im = Image.open('vide.png')
+        w,h = im.size
+        self.empty_img = ImageTk.PhotoImage(im.convert("RGBA").resize((round(size/h*w),size)))
+
+        #Les gifs
+        self.load_gifs(size)
+        self.animation = None
+        self.nb_times_gif_played = 3
+        # Le label qui contiendra le gif
+        self.img_label = ttk.Label(self)
+        self.img_label.config(image= self.empty_img, anchor= 'center')
+        
         #Clavier
         self.bind('<Key>',self.key_handler)
 
@@ -34,19 +48,33 @@ class Input_grade(tk.Toplevel):
                 text='Question précédente',
                 command=self.prevq)
         
-        self.prevq_button.pack(side= tk.LEFT)
-        self.nextq_button.pack()
+        self.prevq_button.pack(side= tk.LEFT,expand=True)
+        self.nextq_button.pack(side= tk.LEFT,expand=True)
+
+        # Un cadre pour numéro de la question et notes obtenues
+        frame_notes = ttk.Frame(self)
+        N_col = 9 #Doit être impair...
+        questions = [f'Q {8*i+1}' for i in range(N_col)]
+        notes = [f'{i}' for i in range(N_col)]
+        for i in range(N_col):
+            frame_notes.columnconfigure(i, weight=1)
+            quest = ttk.Label(self, text=questions[i], anchor="center",
+                            relief="groove", padding=5)
+            quest.grid(row=1, column=i, sticky="nsew", padx=2, pady=2)
+            pts = ttk.Label(self, text=notes[i], anchor="center",
+                            relief="groove", padding=5)
+            pts.grid(row=2, column=i, sticky="nsew", padx=2, pady=2)
+            if i == N_col //2: # Pour celle du milieu:
+                quest.configure(background='light cyan',borderwidth=3, relief="raised")
+                pts.configure(background='light cyan',borderwidth=3, relief="raised")
 
         #Le Slider de notes
         style = ttk.Style(self)        
-        style.configure("my.Horizontal.TScale" ,sliderlength = 50)
+        style.configure("my.Horizontal.TScale" ,sliderlength = 100)
         self.grade_button = ttkwidgets.TickScale(self,from_ =0, to=100,resolution=12.5, tickinterval=12.5,style="my.Horizontal.TScale")
         self.grade_button.set(50)
-        print(self.grade_button.__getattribute__('_resolution'))
-        print(self.grade_button.get())
-        
-        # Le label qui contiendra le gif
-        self.img_label = ttk.Label(self)
+        # print(self.grade_button.__getattribute__('_resolution'))
+        # print(self.grade_button.get())
 
         # Un cadre pour les bouttons commentaires
         frame2 = ttk.Frame(self)
@@ -63,29 +91,41 @@ class Input_grade(tk.Toplevel):
                 text='OUI !',
                 command=lambda :self.animate_gif('oui'))
         
-        self.jpp.pack(side= tk.LEFT)
-        self.non.pack(side= tk.LEFT)
-        self.oui.pack()
+        self.jpp.pack(side= tk.LEFT,expand=True)
+        self.non.pack(side= tk.LEFT,expand=True)
+        self.oui.pack(side= tk.LEFT,expand=True)
 
         # Placement des bouttons
-        frame.pack(expand=True)
-        self.grade_button.pack(fill='x')
-        self.img_label.pack()
-        frame2.pack(expand=True)
-        ttk.Button(self,
+        # frame.pack(expand=True)
+        # frame_notes.pack(expand=True)
+        # self.grade_button.pack(fill='x')
+        # self.img_label.pack()
+        # frame2.pack(expand=True)
+        # ttk.Button(self,
+        #         text='Fin de la saisie',
+        #         command=self.end).pack(expand=True)
+        for i in range(N_col):
+            self.columnconfigure(i, weight=1)
+        fin = ttk.Button(self,
                 text='Fin de la saisie',
-                command=self.end).pack(expand=True)
+                command=self.end)
+        frame.grid(column=0, row=0 ,sticky="nsew", padx=2, pady=40,columnspan=N_col+1)
+        # frame_notes.grid(column=0, row=1 ,sticky="nsew", padx=2, pady=2)
+        self.grade_button.grid(column=0, row=3 ,sticky="nsew", padx=20, pady=10,columnspan=N_col)
+        self.img_label.grid(column=0, row=4 ,sticky="nsew", padx=2, pady=2,columnspan=N_col)
+        frame2.grid(column=0, row=5 ,sticky="nsew", padx=2, pady=2,columnspan=N_col)
+        fin.grid(column=0, row=6 ,sticky="nsew", padx=2, pady=40,columnspan=N_col)
 
     def adjust_grade_button(self,min,max,step):
         self.grade_button.__setattr__('_start',min)
 
-    def load_gifs(self):
+    def load_gifs(self,size=220):
         self.gifs_dic ={}
         list = glob.glob('./gifs/*.gif')
         for file in list:
-            self.gifs_dic[file[7:-4]]=Gif(file)
+            self.gifs_dic[file[7:-4]]=Gif(file,size)
         print(self.gifs_dic)
-        self.current_gif = ''
+        self.current_gif = self.empty_img
 
     def animate_gif(self,gif_name):
         if self.current_gif == gif_name:

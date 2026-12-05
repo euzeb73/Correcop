@@ -27,13 +27,17 @@ class App(tk.Tk):
         super().__init__()
         self.load_config()
 
-        self.geometry('320x400')
+        self.geometry('340x415')
         self.title('Correc_Cop')
-        icon_image = tk.PhotoImage(file='Cocop_ico.png')
-        self.iconphoto(True, icon_image)
+        self.icon_image = tk.PhotoImage(file='Cocop_ico.png')
+        #Calculer la taille dispo pour l'image
+        self.update_idletasks()
+        ww = self.winfo_width()    # largeur intérieure en pixels
+        wh = self.winfo_height()
+        self.iconphoto(True, self.icon_image)
         #Background
-        bg = tk.Label( self, image = icon_image)
-        bg.place(x = 0, y = 0)
+        self.bg = tk.Label( self, image = self.icon_image)
+        self.bg.place(x = 0, y = 0,width=ww,height=wh)
 
         # Les buttons
 
