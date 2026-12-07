@@ -8,6 +8,7 @@ from ttkthemes import ThemedTk
 
 from input_grade import Input_grade
 from create_DS import Create_DS
+from ds import Bareme,Copie,DS
 class Window(tk.Toplevel):
     def __init__(self, parent):
         super().__init__(parent)
@@ -113,8 +114,10 @@ class App(tk.Tk):
             print("Pas de fichier config.cfg ou problème de lecture")
         self.class_list=tk.Variable(value=[])
         self.load_class(open_window = False)
-        self.current_DS = self.params["last_DS"]
-        self.current_DS_affichage = tk.Variable ( value = f"DS en cours d'édition: {self.current_DS}")
+        self.current_DS_file = self.params["last_DS"]
+        if self.current_DS_file is not None:
+            self.load_DS(self.current_DS_file)
+        self.current_DS_affichage = tk.Variable ( value = f"DS en cours d'édition: {self.current_DS_file}")
 
     # Les actions
     def new_DS(self):
@@ -123,11 +126,24 @@ class App(tk.Tk):
             window = Create_DS(self)
             window.grab_set()
         
-    def load_DS(self):
-        path = filedialog.askopenfilename(filetypes=(("Data files", "*.json"),("Text files", "*.txt"),('All files', '*.*')),
-                                         initialdir = os.path.realpath(os.path.dirname(__file__)))
-        self.current_DS = os.path.basename(path)
-        self.current_DS_affichage.set(f"DS en cours d'édition: {self.current_DS}")
+    def load_DS(self,path=None):
+
+        #Si on ne fournit pas de path on sélectionne un fichier
+        if path is None:
+            path = filedialog.askopenfilename(filetypes=(("Data files", "*.json"),("Text files", "*.txt"),('All files', '*.*')),
+                                            initialdir = os.path.realpath(os.path.dirname(__file__)))
+            
+        # Lecture du json
+        try:
+            with open(path) as fich:
+                    self.current_DS = DS()
+                    dico = json.load(fich)
+                    self.current_DS.load_from_dic(dico)
+                    self.current_DS_file = os.path.basename(path)
+                    self.current_DS_affichage.set(f"DS en cours d'édition: {self.current_DS_file}")
+        except:
+                print(f"Pas de fichier {fich} ou problème de lecture")
+
 
     def report(self):
         window = Window(self)

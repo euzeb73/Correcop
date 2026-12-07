@@ -1,8 +1,13 @@
 import copy
+import json
+
+PARTIES = ['I','II','III','IV','V','VI','VII','VIII','IX','X']
+ALPHABET = 'abcdefghijklmnopqrstuvwxyz'
+
 class Noeud():
     def __init__(self,parent,name,data = None):
         self.parent = parent 
-        self.children = []
+        self.children:list[Noeud] = []
         self.name = name
         if name != 'Root':
             if parent.fullname:
@@ -89,11 +94,14 @@ class Bareme(Arbre):
         """
         questions, points_bareme = self.get_question_list()
         return points_bareme
+    def print(self):
+        self.parcours_print(self.root,0)
+        print(f"Bonus : {self.bonus}" )
 
 
 """
 Peut etre TODO:
-En fait Bareme et Copie c'est juste des listes.
+En fait Bareme et Copie c'est juste des listes ?
 """
 
 
@@ -170,8 +178,84 @@ class Copie(Bareme):
         if noeud.children:
             for child in noeud.children:
                 self.parcours_print(child,profondeur+1)
+    def print(self):
+        self.parcours_print(self.root,0)
+        print(f"Bonus : {self.bonus_copie}/{self.bonus}" )
     
+class DS():
+    def __init__(self):
+        self.bareme = Bareme()
+        self.copies : list[Copie] = [] #liste des copies
+        self.eleves : list[str] = [] #liste des élèves
+        self.default_classe = ""
+    def load_from_file(self,path):
+        try:
+            with open(path) as fich:
+                dico = json.load(fich)
+        except Exception as e:
+            print('Problème de lecture ou de structure dans le .json')
+            print(e)
+        else:
+            self.load_from_dic(dico)
+        
+    def load_from_dic(self,dico):
+        """
+        Lit le dico obtenu par la lecture du json avec json.load pour créer le DS
+        """
+        ##########
+        # On Fabrique le bareme
+        ##########
+        nb_parties, nb_exos, nb_questions = dico["structure"]
+        self.bareme = Bareme()
+        # On crée les parties
+        for i in range(nb_parties):
+            self.bareme.root.create_child(PARTIES[i])
+        # On crée les exos
+        for i,nb_ex in enumerate(nb_exos):
+            for j in range(nb_ex):
+                self.bareme.root.children[i].create_child(f'{j+1}.')
+        #On crée les questions
+        offset = 0 # pour se décaler dans la liste des exos en fonction des parties
+        for i,nb_ex in enumerate(nb_exos):
+            for j in range(nb_ex):
+                for k in range(nb_questions[j+offset]):
+                    self.bareme.root.children[i].children[j].create_child(ALPHABET[k]+")")
+            offset += nb_ex
+        # On charge le bareme:
+        self.bareme.add_bareme(dico["bareme"],dico["bonus"])
+        # La classe
+        self.default_classe = dico["classe"]
+        #LEs notes des élèves
+        for eleve, notes_list in dico["notes"].items():
+            copie = Copie(self.bareme)
+            copie.add_notes(notes_list[:-1],notes_list[-1])
+            self.copies.append(copie)
+            self.eleves.append(eleve)
 
+    def print_results(self):
+        for i,eleve in enumerate(self.eleves):
+            print(eleve)
+            self.copies[i].print()
+
+        
+    def save_to_file(self,path):
+        dico = self.save_to_dic()
+        fich = json.dump
+        
+
+    def save_to_dic(self):
+        """
+        Crée le dico comme celui obtenu par la lecture du json
+        """
+        dico={}
+        return dico
+
+if __name__ == "__main__":
+    test = DS()
+    test.load_from_file('DS1.json')
+    test.bareme.print()
+    test.print_results()
+    
 
 
 
