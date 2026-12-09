@@ -79,7 +79,7 @@ class App(tk.Tk):
                                     )
         listbox['yscrollcommand'] = v_scrollbar.set
         listbox.bind('<<ListboxSelect>>', self.pupil_selected) #pour autoriser à saisir les notes si eleve selectionné
-        listbox.bind('<Double-1>', self.input) # pour lancer la saisie de snotes par dble click sur nom
+        listbox.bind('<Double-1>', self.input) # pour lancer la saisie des notes par dble click sur nom
         label_eleve = ttk.Label(self, 
                             text='Élève:',
                             font = ("Palatino",14)

@@ -1,6 +1,7 @@
 import tkinter as tk
 import pymupdf  # ancien nom d'import : fitz
 
+#Quasi straight from l'IA
 
 class PdfViewer(tk.Frame):
     def __init__(self, master, pdf_path, zoom=1.0):

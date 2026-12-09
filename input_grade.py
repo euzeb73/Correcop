@@ -23,12 +23,15 @@ class Input_grade(tk.Toplevel):
         largeur_ecran = self.winfo_screenwidth()
         hauteur_ecran = self.winfo_screenheight()
         # Fenêtre = moitié de l'écran, ancrée en haut à gauche (0, 0)
-        self.geometry(f"{largeur_ecran // 2}x{hauteur_ecran}+0+0")
+        # self.geometry(f"{largeur_ecran // 2}x{hauteur_ecran}+0+0")
         # Fenêtre = tout l'écran, ancrée en haut à gauche (0, 0)
         self.geometry(f"{largeur_ecran}x{hauteur_ecran}+0+0")
         # self.resizable(False, False)
         
         self.title('Saisie des notes')
+
+        #Cadre pour les notes à gauche
+        frame_notes_main = ttk.Frame(main)
 
         #Hauteur en pix des gif
         size = round(3.5*hauteur_ecran/8) #350 pix pour un 800
@@ -43,16 +46,15 @@ class Input_grade(tk.Toplevel):
         self.animation = None
         self.nb_times_gif_played = 3
         # Le label qui contiendra le gif
-        self.img_label = ttk.Label(self)
+        self.img_label = ttk.Label(frame_notes_main)
         self.img_label.config(image= self.empty_img, anchor= 'center')
         
         #Clavier
         self.bind('<Key>',self.key_handler)
 
         # Les buttons
-
         # Un cadre pour les 2 premiers bouttons
-        frame = ttk.Frame(self)
+        frame = ttk.Frame(frame_notes_main)
         
         self.nextq_button = ttk.Button(frame,
                 text='Question suivante',
@@ -66,16 +68,16 @@ class Input_grade(tk.Toplevel):
         self.nextq_button.pack(side= tk.LEFT,expand=True)
 
         # Un cadre pour numéro de la question et notes obtenues
-        self.frame_notes = ttk.Frame(self)
+        self.frame_notes = ttk.Frame(frame_notes_main)
         self.current_question_i = 0
         self.N_col = 11 #Doit être impair...
-        N_col=self.N_col
+        self.prepare_notes()
         self.refresh_notes()
 
         #Le Slider de notes
-        style = ttk.Style(self)        
-        style.configure("my.Horizontal.TScale" ,sliderlength = 100)
-        self.grade_button = ttkwidgets.TickScale(self,from_ =0, to=100,resolution=12.5,
+        style = ttk.Style(frame_notes_main)        
+        style.configure("my.Horizontal.TScale" ,sliderlength = 250)
+        self.grade_button = ttkwidgets.TickScale(frame_notes_main,from_ =0, to=100,resolution=12.5,
                                                   tickinterval=12.5,style="my.Horizontal.TScale",
                                                   command = self.when_note_changed)
         self.grade_button.set(50)
@@ -83,7 +85,7 @@ class Input_grade(tk.Toplevel):
         # print(self.grade_button.get())
 
         # Un cadre pour les bouttons commentaires
-        frame2 = ttk.Frame(self)
+        frame2 = ttk.Frame(frame_notes_main)
         
         self.jpp = ttk.Button(frame2,
                 text='Jpp',
@@ -102,29 +104,70 @@ class Input_grade(tk.Toplevel):
         self.oui.pack(side= tk.LEFT,expand=True)
 
 
-        # LA grille
-       
-        fin = ttk.Button(self,
-                text='Fin de la saisie',
-                command=self.end)
-        frame.grid(column=0, row=0 ,sticky="nsew", padx=2, pady=40,columnspan=N_col)
-        # frame_notes.grid(column=0, row=1 ,sticky="nsew", padx=2, pady=2)
+        # LA grille de frame_notes_main (partie gauche)
+        #bouttons
+        frame.grid(column=0, row=0 ,sticky="nsew", pady=40)
+        # Grille de notes+nom des quesitons
+        self.frame_notes.grid(column=0, row=1 ,sticky="nsew", pady=2)
         #Pour le slider
-        half_width = N_col // 4
-        self.grade_button.grid(column=N_col//2-half_width, row=3 ,sticky="nsew", padx=2, pady=10,columnspan=2*half_width+1)
-        
-        self.img_label.grid(column=0, row=4 ,sticky="nsew", padx=2, pady=2,columnspan=N_col)
-        frame2.grid(column=0, row=5 ,sticky="nsew", padx=2, pady=2,columnspan=N_col)
-        fin.grid(column=0, row=6 ,sticky="nsew", padx=2, pady=40,columnspan=N_col)
+        # half_width = N_col // 4
+        # self.grade_button.grid(column=N_col//2-half_width, row=1 ,sticky="nsew", padx=2, pady=10,columnspan=2*half_width+1)
+        self.grade_button.grid(column=0, row=2 , pady=10,sticky="nsew")
+        #Les gifs
+        self.img_label.grid(column=0, row=3 ,sticky="nsew", pady=2)
+        # LEs boutons des gifs
+        frame2.grid(column=0, row=4 ,sticky="nsew", pady=10)
+        #Bouton fin
+        fin = ttk.Button(frame_notes_main,
+                        text='Fin de la saisie',
+                        command=self.end)
+        fin.grid(column=0, row=5 ,sticky="nsew", pady=10)
 
         #Test
         # test_frame = ttk.Frame(self)
-        test_frame = PdfViewer(self,"C:\Info\Correcop\exemple.pdf")
         # test = ttk.Button(test_frame,text='TEST')
         # test.pack(expand=True)
-        for i in range(2*N_col+1):
+        # test_frame.grid(column=0,row=1)
+
+        frame_copie = PdfViewer(self,"C:\Info\Correcop\exemple.pdf")
+        for i in range(2):
             self.columnconfigure(i, weight=1)
-        test_frame.grid(column=N_col,row=0,rowspan=10,columnspan=N_col+1,sticky="nsew")
+        self.rowconfigure(0,weight=1)
+
+        frame_notes_main.grid(column=0,row=0,sticky="nsew")
+        frame_copie.grid(column=1,row=0,sticky="nsew")
+        # taille dispo dans la fenetre
+        # self.update_idletasks()
+        # ww = self.winfo_width()    # largeur intérieure en pixels
+        # wh = self.winfo_height()
+                
+        # frame_copie.config(width=ww//2,height=wh)
+        # frame_notes_main.config(width=ww//2,height=wh)
+        
+        
+
+    def prepare_notes(self):
+        """
+        PRépare les labels pour les notes et noms des questions
+        """
+        N_col=self.N_col
+        self.quest_labels : list[ttk.Label] = []
+        self.pts_labels : list[ttk.Label] = []
+        for i in range(N_col):
+            self.frame_notes.columnconfigure(i, weight=1)
+            quest = ttk.Label(self.frame_notes, text="questions[i]", anchor="center",
+                            relief="groove", padding=5)
+            quest.grid(row=0, column=i, sticky="nsew", padx=2, pady=2)
+            self.quest_labels.append(quest)
+            pts = ttk.Label(self.frame_notes, text="notes[i]", anchor="center",
+                            relief="groove", padding=5)
+            pts.grid(row=1, column=i, sticky="nsew", padx=2, pady=2)
+            self.pts_labels.append(pts)
+            bgcolor = "#66f8d8"
+            if i == N_col //2: # Pour celle du milieu:
+                quest.configure(background=bgcolor,borderwidth=3, relief="raised")
+                pts.configure(background=bgcolor,borderwidth=3, relief="raised")
+        
 
     def refresh_notes(self):
         """
@@ -146,18 +189,13 @@ class Input_grade(tk.Toplevel):
             else:
                 notes.append(f'{round(self.notes[i],2)}/{self.bareme[i]}')
         questions = [f'{self.questions[i]}' for i in to_show]
-                
         for i in range(N_col):
-            self.frame_notes.columnconfigure(i, weight=1)
-            quest = ttk.Label(self, text=questions[i], anchor="center",
-                            relief="groove", padding=5)
-            quest.grid(row=1, column=i, sticky="nsew", padx=2, pady=2)
-            pts = ttk.Label(self, text=notes[i], anchor="center",
-                            relief="groove", padding=5)
-            pts.grid(row=2, column=i, sticky="nsew", padx=2, pady=2)
-            if i == N_col //2: # Pour celle du milieu:
-                quest.configure(background='light cyan',borderwidth=3, relief="raised")
-                pts.configure(background='light cyan',borderwidth=3, relief="raised")
+            qlabel = self.quest_labels[i]
+            qlabel.config(text=questions[i])
+            ptslabel = self.pts_labels[i]
+            ptslabel.config(text=notes[i])
+        print(self.grid_size())
+        print(self.grid_bbox())
 
     def when_note_changed(self,event):
         """
