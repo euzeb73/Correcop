@@ -172,7 +172,7 @@ class App(tk.Tk):
         self.input_button.state(['!disabled'])
     def input(self,event=''):
         if self.current_DS is not None:
-            window = Input_grade(self)
+            window = Input_grade(self, self.current_DS)
             window.grab_set()
         else:
             showerror(title='Erreur',message = "Il faut d'abord charger un DS ou créer un DS avant d'entrer les notes")

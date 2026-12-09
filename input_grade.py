@@ -4,10 +4,21 @@ import ttkwidgets
 import glob
 from PIL import Image, ImageTk
 from gif import Gif
+from ds import Bareme,Copie,DS
 
 class Input_grade(tk.Toplevel):
-    def __init__(self, parent):
+    def __init__(self, parent,ds:DS):
         super().__init__(parent)
+        self.copie = Copie(ds.bareme)
+        #intitulés des questions, notes et bareme
+        self.questions , _= self.copie.get_question_list()
+        self.notes = self.copie.get_notes()
+        self.bareme = ds.bareme.get_bareme()
+        #On ajoute le bonus
+        self.questions.append('BONUS')
+        self.notes.append('NT')
+        self.bareme.append(ds.bareme.bonus)
+
         largeur_ecran = self.winfo_screenwidth()
         hauteur_ecran = self.winfo_screenheight()
         # Fenêtre = moitié de l'écran, ancrée en haut à gauche (0, 0)
@@ -52,26 +63,18 @@ class Input_grade(tk.Toplevel):
         self.nextq_button.pack(side= tk.LEFT,expand=True)
 
         # Un cadre pour numéro de la question et notes obtenues
-        frame_notes = ttk.Frame(self)
-        N_col = 9 #Doit être impair...
-        questions = [f'Q {8*i+1}' for i in range(N_col)]
-        notes = [f'{i}' for i in range(N_col)]
-        for i in range(N_col):
-            frame_notes.columnconfigure(i, weight=1)
-            quest = ttk.Label(self, text=questions[i], anchor="center",
-                            relief="groove", padding=5)
-            quest.grid(row=1, column=i, sticky="nsew", padx=2, pady=2)
-            pts = ttk.Label(self, text=notes[i], anchor="center",
-                            relief="groove", padding=5)
-            pts.grid(row=2, column=i, sticky="nsew", padx=2, pady=2)
-            if i == N_col //2: # Pour celle du milieu:
-                quest.configure(background='light cyan',borderwidth=3, relief="raised")
-                pts.configure(background='light cyan',borderwidth=3, relief="raised")
+        self.frame_notes = ttk.Frame(self)
+        self.current_question_i = 0
+        self.N_col = 9 #Doit être impair...
+        N_col=self.N_col
+        self.refresh_notes()
 
         #Le Slider de notes
         style = ttk.Style(self)        
         style.configure("my.Horizontal.TScale" ,sliderlength = 100)
-        self.grade_button = ttkwidgets.TickScale(self,from_ =0, to=100,resolution=12.5, tickinterval=12.5,style="my.Horizontal.TScale")
+        self.grade_button = ttkwidgets.TickScale(self,from_ =0, to=100,resolution=12.5,
+                                                  tickinterval=12.5,style="my.Horizontal.TScale",
+                                                  command = self.when_note_changed)
         self.grade_button.set(50)
         # print(self.grade_button.__getattribute__('_resolution'))
         # print(self.grade_button.get())
@@ -95,15 +98,6 @@ class Input_grade(tk.Toplevel):
         self.non.pack(side= tk.LEFT,expand=True)
         self.oui.pack(side= tk.LEFT,expand=True)
 
-        # Placement des bouttons
-        # frame.pack(expand=True)
-        # frame_notes.pack(expand=True)
-        # self.grade_button.pack(fill='x')
-        # self.img_label.pack()
-        # frame2.pack(expand=True)
-        # ttk.Button(self,
-        #         text='Fin de la saisie',
-        #         command=self.end).pack(expand=True)
         for i in range(N_col):
             self.columnconfigure(i, weight=1)
         fin = ttk.Button(self,
@@ -116,8 +110,51 @@ class Input_grade(tk.Toplevel):
         frame2.grid(column=0, row=5 ,sticky="nsew", padx=2, pady=2,columnspan=N_col)
         fin.grid(column=0, row=6 ,sticky="nsew", padx=2, pady=40,columnspan=N_col)
 
-    def adjust_grade_button(self,min,max,step):
-        self.grade_button.__setattr__('_start',min)
+
+    def refresh_notes(self):
+        """
+        Mets à jour les questions et les notes.
+        """
+        N_col=self.N_col
+        start = self.current_question_i-(N_col-1)//2 #Pas grave si c'est négatif
+        stop = (self.current_question_i+(N_col-1)//2)
+        if stop < len(self.questions):
+            to_show=list(range(start,stop+1))
+        else:
+            to_show = list(range(start,len(self.questions))) #Jusqu'au bout de la liste
+            to_add = stop - len(self.questions) + 1 #on ajoute les questions du début
+            to_show += list(range(to_add))
+        notes = []
+        for i in to_show:
+            if self.notes[i] == 'NT':
+                notes.append(self.notes[i])
+            else:
+                notes.append(f'{round(self.notes[i],1)}/{self.bareme[i]}')
+        questions = [f'{self.questions[i]}' for i in to_show]
+                
+        for i in range(N_col):
+            self.frame_notes.columnconfigure(i, weight=1)
+            quest = ttk.Label(self, text=questions[i], anchor="center",
+                            relief="groove", padding=5)
+            quest.grid(row=1, column=i, sticky="nsew", padx=2, pady=2)
+            pts = ttk.Label(self, text=notes[i], anchor="center",
+                            relief="groove", padding=5)
+            pts.grid(row=2, column=i, sticky="nsew", padx=2, pady=2)
+            if i == N_col //2: # Pour celle du milieu:
+                quest.configure(background='light cyan',borderwidth=3, relief="raised")
+                pts.configure(background='light cyan',borderwidth=3, relief="raised")
+
+    def when_note_changed(self,event):
+        """
+        Qaund on bouge le slider, on recalcule la note et on met à jour la valeur de la note
+        """
+        pts = self.bareme[self.current_question_i]
+        percent = float(self.grade_button.get())
+        self.notes[self.current_question_i] = percent*pts/100 
+        self.refresh_notes()   
+    
+    # def adjust_grade_button(self,min,max,step):
+    #     self.grade_button.__setattr__('_start',min)
 
     def load_gifs(self,size=220):
         self.gifs_dic ={}
@@ -144,15 +181,46 @@ class Input_grade(tk.Toplevel):
             self.current_gif = gif_name
             self.animate_gif(gif_name)
 
-    
+    def non_traite(self):
+        """
+        Mets la question courante en NT et passe à la suivante
+        """
+        self.notes[self.current_question_i] = 'NT'
+        self.nextq()
+    def next10q(self):
+        for i in range(10):
+            self.nextq()
+    def prev10q(self):
+        for i in range(10):
+            self.prevq()
     def nextq(self):
-        pass
+        if self.current_question_i < len(self.questions)-1 :
+            self.current_question_i+=1
+        else:
+            self.current_question_i = 0
+        self.refresh_notes()
     def prevq(self):
-        pass
+        if self.current_question_i > 0:
+            self.current_question_i-=1
+        else:
+            self.current_question_i = len(self.questions)-1
+        self.refresh_notes()
     def key_handler(self,event):
         if event.keysym == 'Right':
             self.nextq()
         if event.keysym == 'Left':
             self.prevq()
+        if event.keysym == 'Next': #Page up
+            self.next10q()
+        if event.keysym == 'Prior': #PAge Down TODO: passer à SHIFT left et right mais pas géré nativement en tkinter apparement
+            self.prev10q()
+        if event.keysym == 'n' or event.keysym == 'N' :
+            self.animate_gif('non')
+        if event.keysym == 'o' or event.keysym == 'O' :
+            self.animate_gif('oui')
+        if event.keysym == 'j' or event.keysym == 'J' :
+            self.animate_gif('jpp')
+        if event.keysym == 'm':
+            self.non_traite()
     def end(self):
         self.destroy()

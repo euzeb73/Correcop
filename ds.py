@@ -115,8 +115,8 @@ class Copie(Bareme):
         self.root = copy.deepcopy(bareme.root)
         self.bonus_copie = 0
         points_bareme = bareme.get_bareme()
-        #On prépare avec 0 à toutes les questions
-        note_copie =[[0,pts] for pts in points_bareme]
+        #On prépare avec NT à toutes les questions
+        note_copie =[['NT',pts] for pts in points_bareme]
         self.add_bareme_recurs(self.root,note_copie,bareme.bonus)
         #Maintenant les datas sont sous la forme: [note,bareme]
     
@@ -248,6 +248,21 @@ class DS():
         Crée le dico comme celui obtenu par la lecture du json
         """
         dico={}
+        # Sauvegarde de la structure:
+        n_parties = len(self.bareme.root.children)
+        nex_par_part = []
+        nq_par_ex = []
+        for partie in self.bareme.root.children:
+            nex_par_part.append(len(partie.children))
+            for ex in partie.children:
+                nq_par_ex.append(len(ex.children))
+        dico["structure"] = [n_parties,nex_par_part,nq_par_ex]
+        dico["bareme"] = self.bareme.get_bareme()
+        dico["bonus"] = self.bareme.bonus
+        dico["classe"] = ""
+        dico["notes"] = {}
+        for i,eleve in enumerate(self.eleves):
+            dico["notes"][eleve] = self.copies[i].get_notes() + [self.copies[i].bonus_copie]
         return dico
 
 if __name__ == "__main__":
