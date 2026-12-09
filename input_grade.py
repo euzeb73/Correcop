@@ -5,6 +5,7 @@ import glob
 from PIL import Image, ImageTk
 from gif import Gif
 from ds import Bareme,Copie,DS
+from pdfintk import PdfViewer
 
 class Input_grade(tk.Toplevel):
     def __init__(self, parent,ds:DS):
@@ -23,6 +24,8 @@ class Input_grade(tk.Toplevel):
         hauteur_ecran = self.winfo_screenheight()
         # Fenêtre = moitié de l'écran, ancrée en haut à gauche (0, 0)
         self.geometry(f"{largeur_ecran // 2}x{hauteur_ecran}+0+0")
+        # Fenêtre = tout l'écran, ancrée en haut à gauche (0, 0)
+        self.geometry(f"{largeur_ecran}x{hauteur_ecran}+0+0")
         # self.resizable(False, False)
         
         self.title('Saisie des notes')
@@ -65,7 +68,7 @@ class Input_grade(tk.Toplevel):
         # Un cadre pour numéro de la question et notes obtenues
         self.frame_notes = ttk.Frame(self)
         self.current_question_i = 0
-        self.N_col = 9 #Doit être impair...
+        self.N_col = 11 #Doit être impair...
         N_col=self.N_col
         self.refresh_notes()
 
@@ -98,18 +101,30 @@ class Input_grade(tk.Toplevel):
         self.non.pack(side= tk.LEFT,expand=True)
         self.oui.pack(side= tk.LEFT,expand=True)
 
-        for i in range(N_col):
-            self.columnconfigure(i, weight=1)
+
+        # LA grille
+       
         fin = ttk.Button(self,
                 text='Fin de la saisie',
                 command=self.end)
-        frame.grid(column=0, row=0 ,sticky="nsew", padx=2, pady=40,columnspan=N_col+1)
+        frame.grid(column=0, row=0 ,sticky="nsew", padx=2, pady=40,columnspan=N_col)
         # frame_notes.grid(column=0, row=1 ,sticky="nsew", padx=2, pady=2)
-        self.grade_button.grid(column=0, row=3 ,sticky="nsew", padx=20, pady=10,columnspan=N_col)
+        #Pour le slider
+        half_width = N_col // 4
+        self.grade_button.grid(column=N_col//2-half_width, row=3 ,sticky="nsew", padx=2, pady=10,columnspan=2*half_width+1)
+        
         self.img_label.grid(column=0, row=4 ,sticky="nsew", padx=2, pady=2,columnspan=N_col)
         frame2.grid(column=0, row=5 ,sticky="nsew", padx=2, pady=2,columnspan=N_col)
         fin.grid(column=0, row=6 ,sticky="nsew", padx=2, pady=40,columnspan=N_col)
 
+        #Test
+        # test_frame = ttk.Frame(self)
+        test_frame = PdfViewer(self,"C:\Info\Correcop\exemple.pdf")
+        # test = ttk.Button(test_frame,text='TEST')
+        # test.pack(expand=True)
+        for i in range(2*N_col+1):
+            self.columnconfigure(i, weight=1)
+        test_frame.grid(column=N_col,row=0,rowspan=10,columnspan=N_col+1,sticky="nsew")
 
     def refresh_notes(self):
         """
@@ -129,7 +144,7 @@ class Input_grade(tk.Toplevel):
             if self.notes[i] == 'NT':
                 notes.append(self.notes[i])
             else:
-                notes.append(f'{round(self.notes[i],1)}/{self.bareme[i]}')
+                notes.append(f'{round(self.notes[i],2)}/{self.bareme[i]}')
         questions = [f'{self.questions[i]}' for i in to_show]
                 
         for i in range(N_col):
