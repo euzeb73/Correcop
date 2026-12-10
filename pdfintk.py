@@ -33,6 +33,12 @@ class PdfViewer(tk.Frame):
         self.page_label = tk.Label(toolbar, text="")
         self.page_label.pack(side="left", padx=10)
 
+        # --- pan : clic molette (bouton 2) pour déplacer la vue ---
+        self.canvas.bind("<ButtonPress-2>", self.on_pan_press)
+        self.canvas.bind("<B2-Motion>", self.on_pan_drag)
+        self.canvas.bind("<ButtonRelease-2>", self.on_pan_release)
+        self.panning = False
+
         self.canvas.bind_all("<MouseWheel>", self.on_wheel)   # Windows / macOS
         self.canvas.bind_all("<Button-4>", self.on_wheel)     # Linux
         self.canvas.bind_all("<Button-5>", self.on_wheel)
@@ -79,6 +85,19 @@ class PdfViewer(tk.Frame):
             self.canvas.xview_scroll(step * 3, "units")
         else:
             self.canvas.yview_scroll(step * 3, "units")
+
+     # ---------------------------------------------------------------------- pan
+    def on_pan_press(self, event):
+        self.canvas.scan_mark(event.x, event.y)   # mémorise le point de départ
+        self.panning = True
+        self.canvas.configure(cursor="fleur")     # curseur "déplacement"
+
+    def on_pan_drag(self, event):
+        self.canvas.scan_dragto(event.x, event.y, gain=1)  # déplace la vue
+
+    def on_pan_release(self, event):
+        self.panning = False
+        self.canvas.configure(cursor="pencil")
 
     # -------------------------------------------------------------------- zoom
     def set_zoom(self, zoom):

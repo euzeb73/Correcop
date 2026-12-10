@@ -25,13 +25,23 @@ class Input_grade(tk.Toplevel):
         # Fenêtre = moitié de l'écran, ancrée en haut à gauche (0, 0)
         # self.geometry(f"{largeur_ecran // 2}x{hauteur_ecran}+0+0")
         # Fenêtre = tout l'écran, ancrée en haut à gauche (0, 0)
-        self.geometry(f"{largeur_ecran}x{hauteur_ecran}+0+0")
+        self.geometry(f"{round(.95*largeur_ecran)}x{round(.95*hauteur_ecran)}+0+0")
         # self.resizable(False, False)
         
         self.title('Saisie des notes')
 
+        #style des cadres
+        bgcolor = "#8caacd"
+        style = ttk.Style()
+        style.configure("TFrame",background=bgcolor)
+        # style.configure("TLabel",background=bgcolor)
+        style.configure("TButton",background=bgcolor)
+        style.configure("Horizontal.TScale",background=bgcolor)
+        style.configure("Horizontal.TScale",font=("Helvetica", 12,'bold'))
+        style.configure("TLabel",font=("Helvetica", 10,'bold'))
+
         #Cadre pour les notes à gauche
-        frame_notes_main = ttk.Frame(main)
+        frame_notes_main = ttk.Frame(self)
 
         #Hauteur en pix des gif
         size = round(3.5*hauteur_ecran/8) #350 pix pour un 800
@@ -47,6 +57,7 @@ class Input_grade(tk.Toplevel):
         self.nb_times_gif_played = 3
         # Le label qui contiendra le gif
         self.img_label = ttk.Label(frame_notes_main)
+        self.img_label.configure(background=bgcolor)
         self.img_label.config(image= self.empty_img, anchor= 'center')
         
         #Clavier
@@ -106,36 +117,64 @@ class Input_grade(tk.Toplevel):
 
         # LA grille de frame_notes_main (partie gauche)
         #bouttons
+        frame_notes_main.columnconfigure(0,weight=1)
         frame.grid(column=0, row=0 ,sticky="nsew", pady=40)
+        # frame.pack(expand=True,pady=40)
         # Grille de notes+nom des quesitons
+        
         self.frame_notes.grid(column=0, row=1 ,sticky="nsew", pady=2)
+        # self.frame_notes.pack(expand=True,fill='x', pady=2)
+
         #Pour le slider
         # half_width = N_col // 4
         # self.grade_button.grid(column=N_col//2-half_width, row=1 ,sticky="nsew", padx=2, pady=10,columnspan=2*half_width+1)
+        
         self.grade_button.grid(column=0, row=2 , pady=10,sticky="nsew")
+        # self.grade_button.pack(expand=True,fill='x', pady=10)
+        
         #Les gifs
+        
         self.img_label.grid(column=0, row=3 ,sticky="nsew", pady=2)
+        # self.img_label.pack(expand=True,fill='x', pady=2)
         # LEs boutons des gifs
-        frame2.grid(column=0, row=4 ,sticky="nsew", pady=10)
+
+        frame2.grid(column=0, row=4 ,sticky="nsew", pady=20)
+        # frame2.pack(expand=True,fill='x', pady=5)
         #Bouton fin
         fin = ttk.Button(frame_notes_main,
                         text='Fin de la saisie',
                         command=self.end)
-        fin.grid(column=0, row=5 ,sticky="nsew", pady=10)
+        
+        fin.grid(column=0, row=5 ,sticky="nsew", pady=20)
+        # fin.pack(expand=True,fill='x', pady=5)
 
         #Test
         # test_frame = ttk.Frame(self)
         # test = ttk.Button(test_frame,text='TEST')
-        # test.pack(expand=True)
-        # test_frame.grid(column=0,row=1)
+        # test.pack(expand=True,fill='both')
+        # # test_frame.grid(column=1,row=0,sticky='nsew')
+        # test_frame.pack(side = 'right',expand=True,fill='y')
 
-        frame_copie = PdfViewer(self,"C:\Info\Correcop\exemple.pdf")
+        # self.columnconfigure(2, weight=1)
+        # #Test 2
+        # test_frame2 = ttk.Frame(self)
+        # test2 = ttk.Button(test_frame2,text='AUTRE TEST')
+        # test2.pack(expand=True,fill='both')
+        # test_frame2.grid(column=1,row=0,sticky='nsew')
+
+        frame_copie = PdfViewer(self,"C:\Info\Correcop\exemple2.pdf")
         for i in range(2):
             self.columnconfigure(i, weight=1)
         self.rowconfigure(0,weight=1)
+        
 
-        frame_notes_main.grid(column=0,row=0,sticky="nsew")
-        frame_copie.grid(column=1,row=0,sticky="nsew")
+        # frame_notes_main.grid(column=0,row=0,sticky="nsew")
+        frame_copie.pack(side= 'right',expand=True,fill='both')
+        
+        frame_notes_main.pack(side = 'left',expand=True,fill='both')
+
+
+        
         # taille dispo dans la fenetre
         # self.update_idletasks()
         # ww = self.winfo_width()    # largeur intérieure en pixels
@@ -154,13 +193,14 @@ class Input_grade(tk.Toplevel):
         self.quest_labels : list[ttk.Label] = []
         self.pts_labels : list[ttk.Label] = []
         for i in range(N_col):
+            lbbg = "#cff5ff"
             self.frame_notes.columnconfigure(i, weight=1)
             quest = ttk.Label(self.frame_notes, text="questions[i]", anchor="center",
-                            relief="groove", padding=5)
+                            relief="groove", padding=5,background=lbbg)
             quest.grid(row=0, column=i, sticky="nsew", padx=2, pady=2)
             self.quest_labels.append(quest)
             pts = ttk.Label(self.frame_notes, text="notes[i]", anchor="center",
-                            relief="groove", padding=5)
+                            relief="groove", padding=5,background=lbbg)
             pts.grid(row=1, column=i, sticky="nsew", padx=2, pady=2)
             self.pts_labels.append(pts)
             bgcolor = "#66f8d8"
@@ -194,8 +234,8 @@ class Input_grade(tk.Toplevel):
             qlabel.config(text=questions[i])
             ptslabel = self.pts_labels[i]
             ptslabel.config(text=notes[i])
-        print(self.grid_size())
-        print(self.grid_bbox())
+        # print(self.grid_size())
+        # print(self.grid_bbox())
 
     def when_note_changed(self,event):
         """
