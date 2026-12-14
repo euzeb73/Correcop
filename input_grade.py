@@ -8,7 +8,11 @@ from ds import Bareme,Copie,DS
 from pdfintk import PdfViewer
 
 class Input_grade(tk.Toplevel):
-    def __init__(self, parent,ds:DS):
+    def __init__(self, parent,ds:DS,path="C:\Info\Correcop\exemple2.pdf"):
+        """
+        Rentrer les notes du DS ds
+        path est le lien vers le PDF à corriger
+        """
         super().__init__(parent)
         self.copie = Copie(ds.bareme)
         #intitulés des questions, notes et bareme
@@ -162,7 +166,7 @@ class Input_grade(tk.Toplevel):
         # test2.pack(expand=True,fill='both')
         # test_frame2.grid(column=1,row=0,sticky='nsew')
 
-        frame_copie = PdfViewer(self,"C:\Info\Correcop\exemple2.pdf")
+        frame_copie = PdfViewer(self,path)
         for i in range(2):
             self.columnconfigure(i, weight=1)
         self.rowconfigure(0,weight=1)
@@ -171,7 +175,7 @@ class Input_grade(tk.Toplevel):
         # frame_notes_main.grid(column=0,row=0,sticky="nsew")
         frame_copie.pack(side= 'right',expand=True,fill='both')
         
-        frame_notes_main.pack(side = 'left',expand=True,fill='both')
+        frame_notes_main.pack(side = 'left',expand=False, fill='y')
 
 
         
