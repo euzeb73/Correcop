@@ -8,13 +8,23 @@ from ds import Bareme,Copie,DS
 from pdfintk import PdfViewer
 
 class Input_grade(tk.Toplevel):
-    def __init__(self, parent,ds:DS,path="C:\Info\Correcop\exemple2.pdf"):
+    def __init__(self, parent,ds:DS,path="C:\Info\Correcop\exemple2.pdf", eleve= 'NO name'):
         """
         Rentrer les notes du DS ds
         path est le lien vers le PDF à corriger
         """
         super().__init__(parent)
-        self.copie = Copie(ds.bareme)
+        self.title(f'Saisie des notes pour {eleve}')
+        self.eleve = eleve
+        self.ds = ds
+        indice = -1 #par défaut, pas trouvé
+        for i, eleve in enumerate(ds.eleves):
+            if eleve == self.eleve:
+                indice = i
+        if indice >= 0: #on a trouvé la copie de l'élève
+            self.copie = ds.copies[indice]
+        else:
+            self.copie = Copie(ds.bareme)
         #intitulés des questions, notes et bareme
         self.questions , _= self.copie.get_question_list()
         self.notes = self.copie.get_notes()
@@ -31,8 +41,6 @@ class Input_grade(tk.Toplevel):
         # Fenêtre = tout l'écran, ancrée en haut à gauche (0, 0)
         self.geometry(f"{round(.95*largeur_ecran)}x{round(.95*hauteur_ecran)}+0+0")
         # self.resizable(False, False)
-        
-        self.title('Saisie des notes')
 
         #style des cadres
         bgcolor = "#8caacd"
@@ -216,6 +224,7 @@ class Input_grade(tk.Toplevel):
     def refresh_notes(self):
         """
         Mets à jour les questions et les notes.
+        les sauvegarde dans un fichier temp
         """
         N_col=self.N_col
         start = self.current_question_i-(N_col-1)//2 #Pas grave si c'est négatif
@@ -238,6 +247,9 @@ class Input_grade(tk.Toplevel):
             qlabel.config(text=questions[i])
             ptslabel = self.pts_labels[i]
             ptslabel.config(text=notes[i])
+
+        self.copie.add_notes(self.notes[:-1],self.notes[-1])
+        self.copie.save_notes('copie.tmp')
         # print(self.grid_size())
         # print(self.grid_bbox())
 
@@ -320,4 +332,6 @@ class Input_grade(tk.Toplevel):
         if event.keysym == 'm':
             self.non_traite()
     def end(self):
+        self.ds.add_copie(self.copie,self.eleve)
+        self.ds.save_to_file() #sauvegarde temporaire
         self.destroy()

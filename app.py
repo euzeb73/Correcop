@@ -29,7 +29,8 @@ class App(tk.Tk):
     def __init__(self):
         # super().__init__(theme="yaru") # Pour appli avec theme
         super().__init__()
-        self.load_config()
+        self.ready = False
+        self.load_config()   
 
         # self.geometry('340x415')
         self.geometry('1024x768')
@@ -80,7 +81,7 @@ class App(tk.Tk):
         # Frame des listboxs
         frame_listbox = ttk.Frame(self)
         # Liste des élèves
-        listbox = tk.Listbox(frame_listbox,
+        self.listbox = tk.Listbox(frame_listbox,
                             listvariable=self.class_list,
                             height=6,
                             selectmode=tk.BROWSE,
@@ -89,11 +90,11 @@ class App(tk.Tk):
         
         v_scrollbar = ttk.Scrollbar(frame_listbox,
                                     orient=tk.VERTICAL,
-                                    command=listbox.yview
+                                    command=self.listbox.yview
                                     )
-        listbox['yscrollcommand'] = v_scrollbar.set
-        listbox.bind('<<ListboxSelect>>', self.pupil_selected) #pour autoriser à saisir les notes si eleve selectionné
-        listbox.bind('<Double-1>', self.input) # pour lancer la saisie des notes par dble click sur nom
+        self.listbox['yscrollcommand'] = v_scrollbar.set
+        self.listbox.bind('<<ListboxSelect>>', self.pupil_selected) #pour autoriser à saisir les notes si eleve selectionné
+        self.listbox.bind('<Double-1>', self.input) # pour lancer la saisie des notes par dble click sur nom
 
         # Liste des PDF
         listbox_pdf = tk.Listbox(frame_listbox,
@@ -140,7 +141,7 @@ class App(tk.Tk):
         label_pdf_dir.pack(expand = False, side=tk.RIGHT,padx=10)
         label_eleve.pack(expand = False, side=tk.LEFT,padx=10)
         
-        listbox.pack(expand = False,side=tk.LEFT,pady=10,padx=10)
+        self.listbox.pack(expand = False,side=tk.LEFT,pady=10,padx=10)
         v_scrollbar.pack(side=tk.LEFT, fill=tk.Y,pady=10)
         v_scrollbar_pdf.pack(side=tk.RIGHT, fill=tk.Y,pady=10,padx=10)
         listbox_pdf.pack(expand = False,side=tk.RIGHT,pady=10)
@@ -159,8 +160,8 @@ class App(tk.Tk):
 
         self.canvas.pack(expand =True, side = tk.RIGHT)
 
+        self.ready = True
        
-        
         
         
 
@@ -209,10 +210,22 @@ class App(tk.Tk):
                     self.current_DS.load_from_dic(dico)
                     self.current_DS_file = os.path.basename(path)
                     self.current_DS_affichage.set(f"DS en cours d'édition: {self.current_DS_file}")
+                    if self.ready:
+                        self.refresh_pupils_list()
         except Exception as e:
-                print(f"Pas de fichier {fich} ou problème de lecture")
+                print(f"Pas de fichier {path} ou problème de lecture")
                 print(e)
 
+    def refresh_pupils_list(self):
+        """
+        Met en évidence les élèves dont on a déjà rentré les notes 
+        """
+        color =  "#EFA967"
+        if self.current_DS:
+            eleves = self.current_DS.eleves
+            for i,pupil in enumerate(self.class_list.get()):
+                if pupil in eleves:
+                    self.listbox.itemconfig(i,bg = color)
 
     def report(self):
         window = Window(self)
@@ -239,15 +252,19 @@ class App(tk.Tk):
     def pupil_selected(self,event):
         #Alors on peut saisir les notes
         self.input_button.state(['!disabled'])
+        self.refresh_pupils_list()
     def input(self,event=''):
-
-        #TODO Tester qu'on a bien slectionné un pdf et un élève et un DS
+        # On récupère le nom de l'élève
+        selection = event.widget.curselection()
+        if selection:
+            index = selection[0]
+            eleve = event.widget.get(index)
         if self.current_DS is None:
             showerror(title='Erreur',message = "Il faut d'abord charger un DS ou créer un DS avant d'entrer les notes")
         elif self.pdf_path is None:
             showerror(title='Erreur',message = "Il faut sélectionner un pdf à corriger dans la liste ")
         else:
-            window = Input_grade(self, self.current_DS, self.pdf_path)
+            window = Input_grade(self, self.current_DS, self.pdf_path, eleve)
             window.grab_set()
 
     def select_pdf_dir(self):
@@ -285,7 +302,7 @@ class App(tk.Tk):
         # pixmap.save('temp.jpg')
         # image = Image.open('temp.jpg')
         # photo = ImageTk.PhotoImage(image)
-        mat = pymupdf.Matrix(wcanvas/w, wcanvas/w)
+        mat = pymupdf.Matrix(wcanvas/w, wcanvas/w) #Ajuste le zoom
         pixmap = page.get_pixmap(matrix = mat)
         # photo = ImageTk.PhotoImage(image.resize((wcanvas,round(h*wcanvas/w))))
         photo = tk.PhotoImage(data=pixmap.tobytes("ppm"))

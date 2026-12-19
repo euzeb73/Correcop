@@ -131,6 +131,15 @@ class Copie(Bareme):
         questions, data = self.get_question_list()
         points = [value[0] for value in data]
         return points
+    def save_notes(self,path = 'copie.tmp'):
+        """
+        Sauvegarde les notes et le bonus dans un fichier séparés par des ,
+        """
+        with open(path,'w') as fichier:
+            notes = self.get_notes()
+            for note in notes:
+                fichier.write(f'{note},')
+            fichier.write(self.bonus_copie)
     def search_recurs(self,noeud : Noeud,question):
         """
         Cherche récursivement depuis noeud la question
@@ -237,10 +246,14 @@ class DS():
             print(eleve)
             self.copies[i].print()
 
+    def add_copie(self, copie : Copie, eleve):
+        self.copies.append(copie)
+        self.eleves.append(eleve)
         
-    def save_to_file(self,path):
+    def save_to_file(self,path = "DS.tmp"):
         dico = self.save_to_dic()
-        fich = json.dump
+        with open(path, "w", encoding = 'utf-8') as f:
+            json.dump(dico,f)
         
 
     def save_to_dic(self):
