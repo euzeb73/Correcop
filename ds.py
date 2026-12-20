@@ -192,8 +192,11 @@ class Copie(Bareme):
         print(f"Bonus : {self.bonus_copie}/{self.bonus}" )
     
 class DS():
-    def __init__(self):
-        self.bareme = Bareme()
+    def __init__(self,bareme : Bareme = None):
+        if bareme is None:
+            self.bareme = Bareme()
+        else:
+            self.bareme = bareme
         self.copies : list[Copie] = [] #liste des copies
         self.eleves : list[str] = [] #liste des élèves
         self.default_classe = ""

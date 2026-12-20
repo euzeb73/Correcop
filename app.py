@@ -53,7 +53,7 @@ class App(tk.Tk):
 
         # Les buttons
 
-        # Un cadre pour les 2 premiers bouttons
+        # Un cadre pour les 3 premiers bouttons
         frame = ttk.Frame(frame_cop)
         
         self.new_DS_button = ttk.Button(frame,
@@ -63,6 +63,10 @@ class App(tk.Tk):
         self.load_DS_button = ttk.Button(frame,
                 text='Charger DS',
                 command=self.load_DS)
+
+        self.save_DS_button = ttk.Button(frame,
+                        text='Sauvegarder DS',
+                        command=self.save_DS)
         
         self.report_button = ttk.Button(frame_cop,
                 text='BILAN',
@@ -152,8 +156,10 @@ class App(tk.Tk):
         
         label_DS.pack(expand=True)
         frame.pack(expand=True)
-        self.new_DS_button.pack(expand=True,side= tk.LEFT)
-        self.load_DS_button.pack(expand=True)
+        self.new_DS_button.pack(expand=True, side = tk.LEFT, fill = 'x')
+        self.load_DS_button.pack(expand=True, side = tk.LEFT, fill = 'x')
+        self.save_DS_button.pack(expand =True , fill= 'x')
+        self.save_DS_button.state(['disabled'])
         self.report_button.pack(expand=True)
         self.load_class_button.pack(expand=True)
         frame_cop.pack(expand =True, side = tk.LEFT,fill='both')
@@ -194,6 +200,18 @@ class App(tk.Tk):
         ' \n (aucune note déjà entrée ne sera conservée)'):
             window = Create_DS(self)
             window.grab_set()
+
+    def save_DS(self):
+        ####
+        # TODO Faire une sauvegarde automatique après chaque note entrée
+        # Désactivable par une option dans config
+        ####
+        if self.current_DS is None:
+            showerror(title='Erreur',message = "Il faut d'abord charger un DS ou créer un DS avant de pouvoir le sauvegarder")
+        else:
+            self.current_DS.save_to_file(self.current_DS_file)
+            self.save_DS_button.state(['disabled'])
+
         
     def load_DS(self,path=None):
 
@@ -286,7 +304,7 @@ class App(tk.Tk):
 
     def pdf_preview(self,event=''):
         """
-        affiche la miniature de la première page du pdf
+        affiche la miniature de la première page du pdf sélectionné dans la listpox_pdf
         """
         selection = event.widget.curselection()
         if selection:

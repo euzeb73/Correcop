@@ -1,6 +1,9 @@
 import tkinter as tk
 from tkinter import ttk
-from ds import Bareme, Copie
+from ds import Bareme, Copie, DS
+from tkinter.messagebox import askokcancel
+import glob
+
 """
 TODO (Plus tard): importer parties et alphabet du fichier config.json
 """
@@ -12,7 +15,7 @@ class Create_DS(tk.Toplevel):
 
     def __init__(self, parent):
         super().__init__(parent)
-
+        self.parent = parent
         self.geometry('900x300')
         self.title('Nouveau DS')
         cadre = ttk.Frame(self)
@@ -73,7 +76,7 @@ class Create_DS(tk.Toplevel):
         #TODO: Faire un test pour conserver d'éventuelles valeurs existantes
         # avant de détruire tout
         #
-        #Voire Tout réécrire en ajoutant sans rien détruire. Détruire si spinbox down
+        # Voire Tout réécrire en ajoutant sans rien détruire. Détruire si spinbox down
         # Avec spinbox pour parties et exos par parties en blocant la possibilité de rentrer un truc
         # Et des entry pour le nb de questions par exo.
         ######
@@ -150,13 +153,20 @@ class Create_DS(tk.Toplevel):
 
     def enter_bareme(self):
         arbre_bareme = self.export_tree()
-        window = Enter_Bareme(self,arbre_bareme)
-        window.grab_set()
+        if glob.glob(f'{self.DS_name.get()}.json',root_dir='./'): # si on a déjà un fichier du même nom
+            if askokcancel(title='ATTENTION', message=f'Il y a déjà un fichier {self.DS_name.get()}.json ' \
+                    +" \n  Voulez-vous l'écraser ?"):
+                window = Enter_Bareme(self,arbre_bareme)
+                window.grab_set()
+        else:
+            window = Enter_Bareme(self,arbre_bareme)
+            window.grab_set()
 
 
 class Enter_Bareme(tk.Toplevel):
-    def __init__(self, parent, arbre : Bareme):
+    def __init__(self, parent : Create_DS, arbre : Bareme):
         super().__init__(parent)
+        self.parent = parent
         self.bareme = arbre
         self.geometry('1200x400')
         self.title('Barême')
@@ -223,7 +233,18 @@ class Enter_Bareme(tk.Toplevel):
             except ValueError:
                 bonus =0
         self.bareme.add_bareme(liste,bonus)
-        self.bareme.print() #test
+        # Changement du ds dans l'app
+        ds = DS(self.bareme)
+        app = self.parent.parent
+        app.current_DS = ds
+        app.current_DS_file = self.parent.DS_name.get() + '.json'
+        app.current_DS_affichage.set(f"DS en cours d'édition: {app.current_DS_file}")
+        # Autorisation de sauvegarder le DS
+        app.save_DS_button.state(['!disabled'])
+        # Fermeture des fenêtres
+        self.parent.destroy()
+        self.destroy()
+        # self.bareme.print() #test
         
     def redo_the_sum(self,*args):
         sum = 0 

@@ -14,6 +14,7 @@ class Input_grade(tk.Toplevel):
         path est le lien vers le PDF à corriger
         """
         super().__init__(parent)
+        self.parent = parent
         self.title(f'Saisie des notes pour {eleve}')
         self.eleve = eleve
         self.ds = ds
@@ -334,4 +335,6 @@ class Input_grade(tk.Toplevel):
     def end(self):
         self.ds.add_copie(self.copie,self.eleve)
         self.ds.save_to_file() #sauvegarde temporaire
+        #Autorisation de sauvegarde de DS
+        self.parent.save_DS_button.state(['!disabled'])
         self.destroy()
