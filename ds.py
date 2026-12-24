@@ -253,7 +253,7 @@ class DS():
         self.copies.append(copie)
         self.eleves.append(eleve)
         
-    def save_to_file(self,path = "DS.tmp"):
+    def save_to_file(self,path = "./tmp/DS.tmp"):
         dico = self.save_to_dic()
         with open(path, "w", encoding = 'utf-8') as f:
             json.dump(dico,f)

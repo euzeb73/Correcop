@@ -35,7 +35,7 @@ class App(tk.Tk):
         # self.geometry('340x415')
         self.geometry('1024x768')
         self.title('Correc_Cop')
-        self.icon_image = tk.PhotoImage(file='Cocop_ico.png')
+        self.icon_image = tk.PhotoImage(file='./img/Cocop_ico.png')
         #Calculer la taille dispo pour l'image
         self.update_idletasks()
         ww = self.winfo_width()    # largeur intérieure en pixels
@@ -44,7 +44,7 @@ class App(tk.Tk):
         #frame avec le policier
         frame_cop = ttk.Frame(self)
         #Background
-        img = Image.open('Cocop_ico.png')
+        img = Image.open('./img/Cocop_ico.png')
         w,h = img.size
         self.bg_image = ImageTk.PhotoImage(img.resize((w*400//316,h*400//316)))
         self.bg = tk.Label( frame_cop, image = self.bg_image)
@@ -218,8 +218,9 @@ class App(tk.Tk):
         #Si on ne fournit pas de path on sélectionne un fichier
         if path is None:
             path = filedialog.askopenfilename(filetypes=(("Data files", "*.json"),("Text files", "*.txt"),('All files', '*.*')),
-                                            initialdir = os.path.realpath(os.path.dirname(__file__)))
-            
+                                            initialdir = os.path.realpath(os.path.dirname(__file__)+'./DS/'))
+        else:
+            path = './DS/' + path
         # Lecture du json
         try:
             with open(path) as fich:
@@ -253,11 +254,11 @@ class App(tk.Tk):
         if open_window:
             #Select file
             path = filedialog.askopenfilename(filetypes=(("Text files", "*.txt"),('All files', '*.*')),
-                                              initialdir = os.path.realpath(os.path.dirname(__file__))) #initialdir=Path(sys.executable).parent
+                                              initialdir = os.path.realpath(os.path.dirname(__file__)+'./classes/')) #initialdir=Path(sys.executable).parent
             if not(path): #If cancel is clicked
                 return #Do nothing
         else:
-            path = self.params["class_file"]
+            path = './classes/'+ self.params["class_file"]
         with open(path,encoding='utf-8') as fichier:
             liste =[]
             self.tiertps = []
@@ -317,12 +318,8 @@ class App(tk.Tk):
         pixmap = page.get_pixmap()
         w,h = pixmap.width, pixmap.height
         wcanvas,hcanvas = self.canvas_size
-        # pixmap.save('temp.jpg')
-        # image = Image.open('temp.jpg')
-        # photo = ImageTk.PhotoImage(image)
         mat = pymupdf.Matrix(wcanvas/w, wcanvas/w) #Ajuste le zoom
         pixmap = page.get_pixmap(matrix = mat)
-        # photo = ImageTk.PhotoImage(image.resize((wcanvas,round(h*wcanvas/w))))
         photo = tk.PhotoImage(data=pixmap.tobytes("ppm"))
         self.canvas.delete("all")
         self.canvas.create_image(0, 0, anchor="nw", image=photo)

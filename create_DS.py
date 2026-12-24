@@ -11,6 +11,49 @@ TODO (Plus tard): importer parties et alphabet du fichier config.json
 PARTIES = ['I','II','III','IV','V','VI','VII','VIII','IX','X']
 ALPHABET = 'abcdefghijklmnopqrstuvwxyz'
 
+class Create_DS_fromfile(tk.Toplevel):
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.parent = parent
+        self.geometry('900x300')
+        self.title('Nouveau DS')
+        cadre = ttk.Frame(self)
+        ttk.Label(cadre,text='Nom du DS (sans le .json):').pack(expand=True,pady=5,side=tk.LEFT)
+        self.DS_name =ttk.Entry(cadre)#,textvariable=nom)
+        self.DS_name.insert(0,'NomduDS')
+        self.DS_name.pack(expand=True,pady=5, padx= 5)
+        cadre.pack(pady= 10)
+
+        boutton_choix = ttk.Button(self, text='Choisir un Fichier de correction .odt',
+                        command=self.chose_file )
+
+        self.validate_DS_button = ttk.Button(self,
+                text='Valider et passer au barême',
+                command=self.enter_bareme, )
+        self.validate_DS_button.state(['disabled'])
+        self.validate_DS_button.pack(expand=True,pady=5,side=tk.BOTTOM)
+
+    def chose_file(self):
+        """
+        pour choisir le .odt et lancer l'import du bareme
+        """
+        
+    
+    def export_tree(self):
+        self.DS.e
+    
+    def enter_bareme(self):
+        arbre_bareme = self.export_tree()
+        if glob.glob(f'{self.DS_name.get()}.json',root_dir='./'): # si on a déjà un fichier du même nom
+            if askokcancel(title='ATTENTION', message=f'Il y a déjà un fichier {self.DS_name.get()}.json ' \
+                    +" \n  Voulez-vous l'écraser ?"):
+                window = Enter_Bareme(self,arbre_bareme)
+                window.grab_set()
+        else:
+            window = Enter_Bareme(self,arbre_bareme)
+            window.grab_set()
+
 class Create_DS(tk.Toplevel):
 
     def __init__(self, parent):

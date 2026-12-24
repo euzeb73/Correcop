@@ -60,7 +60,7 @@ class Input_grade(tk.Toplevel):
         size = round(3.5*hauteur_ecran/8) #350 pix pour un 800
 
         #L'image de fond vide pour remplacer les gifs
-        im = Image.open('vide.png')
+        im = Image.open('./img/vide.png')
         w,h = im.size
         self.empty_img = ImageTk.PhotoImage(im.convert("RGBA").resize((round(size/h*w),size)))
 
@@ -250,7 +250,7 @@ class Input_grade(tk.Toplevel):
             ptslabel.config(text=notes[i])
 
         self.copie.add_notes(self.notes[:-1],self.notes[-1])
-        self.copie.save_notes('copie.tmp')
+        self.copie.save_notes('./tmp/copie.tmp')
         # print(self.grid_size())
         # print(self.grid_bbox())
 
