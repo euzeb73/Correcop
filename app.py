@@ -10,7 +10,7 @@ from ttkthemes import ThemedTk
 import glob
 
 from input_grade import Input_grade
-from create_DS import Create_DS
+from create_DS import Create_DS, Create_DS_fromfile
 from ds import Bareme,Copie,DS
 class Window(tk.Toplevel):
     def __init__(self, parent):
@@ -59,6 +59,10 @@ class App(tk.Tk):
         self.new_DS_button = ttk.Button(frame,
                 text='Nouveau DS',
                 command=self.new_DS)
+
+        self.new_DSfromfile_button = ttk.Button(frame,
+                text='Nouveau DS depuis .odt',
+                command=self.new_DS_fromfile)
         
         self.load_DS_button = ttk.Button(frame,
                 text='Charger DS',
@@ -156,6 +160,7 @@ class App(tk.Tk):
         
         label_DS.pack(expand=True)
         frame.pack(expand=True)
+        self.new_DSfromfile_button.pack(expand=True, side = tk.LEFT, fill = 'x')
         self.new_DS_button.pack(expand=True, side = tk.LEFT, fill = 'x')
         self.load_DS_button.pack(expand=True, side = tk.LEFT, fill = 'x')
         self.save_DS_button.pack(expand =True , fill= 'x')
@@ -201,6 +206,12 @@ class App(tk.Tk):
             window = Create_DS(self)
             window.grab_set()
 
+    def new_DS_fromfile(self):
+        if askokcancel(title='ATTENTION', message='Voulez vous vraiment créer un nouveau DS ?' \
+        ' \n (aucune note déjà entrée ne sera conservée)'):
+            window = Create_DS_fromfile(self)
+            window.grab_set()
+
     def save_DS(self):
         ####
         # TODO Faire une sauvegarde automatique après chaque note entrée
@@ -209,7 +220,7 @@ class App(tk.Tk):
         if self.current_DS is None:
             showerror(title='Erreur',message = "Il faut d'abord charger un DS ou créer un DS avant de pouvoir le sauvegarder")
         else:
-            self.current_DS.save_to_file(self.current_DS_file)
+            self.current_DS.save_to_file('./DS/'+self.current_DS_file)
             self.save_DS_button.state(['disabled'])
 
         

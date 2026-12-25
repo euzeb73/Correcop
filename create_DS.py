@@ -1,6 +1,9 @@
 import tkinter as tk
 from tkinter import ttk
+from tkinter import filedialog
+import os
 from ds import Bareme, Copie, DS
+from read_odt import Read_odt
 from tkinter.messagebox import askokcancel
 import glob
 
@@ -15,9 +18,13 @@ class Create_DS_fromfile(tk.Toplevel):
 
     def __init__(self, parent):
         super().__init__(parent)
+        self.path = None
         self.parent = parent
         self.geometry('900x300')
         self.title('Nouveau DS')
+        self.set_config()
+
+    def set_config(self):
         cadre = ttk.Frame(self)
         ttk.Label(cadre,text='Nom du DS (sans le .json):').pack(expand=True,pady=5,side=tk.LEFT)
         self.DS_name =ttk.Entry(cadre)#,textvariable=nom)
@@ -27,6 +34,12 @@ class Create_DS_fromfile(tk.Toplevel):
 
         boutton_choix = ttk.Button(self, text='Choisir un Fichier de correction .odt',
                         command=self.chose_file )
+
+        boutton_choix.pack(expand=True,pady=5)
+
+        self.fichier_selc_label = ttk.Label(self)
+        self.fichier_selc_label.config(text = 'Aucun fichier choisi pour le moment')
+        self.fichier_selc_label.pack(expand=True,pady=5)
 
         self.validate_DS_button = ttk.Button(self,
                 text='Valider et passer au barême',
@@ -38,14 +51,19 @@ class Create_DS_fromfile(tk.Toplevel):
         """
         pour choisir le .odt et lancer l'import du bareme
         """
-        
-    
-    def export_tree(self):
-        self.DS.e
+        self.path = filedialog.askopenfilename(filetypes=(("Document openoffice", "*.odt"),('All files', '*.*')),
+                                                      initialdir = os.path.realpath(os.path.dirname(__file__)+'')) #initialdir=Path(sys.executable).parent
+        if (self.path): #Si on valide un fichier
+            self.fichier_selc_label.config(text = self.path) #On affiche
+            self.validate_DS_button.state(['!disabled']) # On peut passer au bareme
+            
+    def create_bareme(self):
+        odt = Read_odt(self.path)
+        return odt.get_bareme()
     
     def enter_bareme(self):
-        arbre_bareme = self.export_tree()
-        if glob.glob(f'{self.DS_name.get()}.json',root_dir='./'): # si on a déjà un fichier du même nom
+        arbre_bareme = self.create_bareme()
+        if glob.glob(f'{self.DS_name.get()}.json',root_dir='./DS/'): # si on a déjà un fichier du même nom
             if askokcancel(title='ATTENTION', message=f'Il y a déjà un fichier {self.DS_name.get()}.json ' \
                     +" \n  Voulez-vous l'écraser ?"):
                 window = Enter_Bareme(self,arbre_bareme)
@@ -54,13 +72,15 @@ class Create_DS_fromfile(tk.Toplevel):
             window = Enter_Bareme(self,arbre_bareme)
             window.grab_set()
 
-class Create_DS(tk.Toplevel):
+class Create_DS(Create_DS_fromfile):
 
     def __init__(self, parent):
         super().__init__(parent)
-        self.parent = parent
-        self.geometry('900x300')
-        self.title('Nouveau DS')
+        # self.parent = parent
+        # self.geometry('900x300')
+        # self.title('Nouveau DS')
+        # self.set_config()
+    def set_config(self):
         cadre = ttk.Frame(self)
         ttk.Label(cadre,text='Nom du DS (sans le .json):').pack(expand=True,pady=5,side=tk.LEFT)
         # nom = tk.StringVar()
@@ -168,7 +188,7 @@ class Create_DS(tk.Toplevel):
             spins.set(1)
         self.spinbox_exos_list[0].focus()
 
-    def export_tree(self):
+    def create_bareme(self):
         """ Crée l'arbre/bareme de DS d'après les valeurs rentrées pour l'instant sans valeurs de bareme"""
         arbre = Bareme()
         #Mise à jour du nb d'exos avec les valeurs des spinboxs
@@ -194,18 +214,6 @@ class Create_DS(tk.Toplevel):
         # arbre.print() #test
         return arbre
 
-    def enter_bareme(self):
-        arbre_bareme = self.export_tree()
-        if glob.glob(f'{self.DS_name.get()}.json',root_dir='./'): # si on a déjà un fichier du même nom
-            if askokcancel(title='ATTENTION', message=f'Il y a déjà un fichier {self.DS_name.get()}.json ' \
-                    +" \n  Voulez-vous l'écraser ?"):
-                window = Enter_Bareme(self,arbre_bareme)
-                window.grab_set()
-        else:
-            window = Enter_Bareme(self,arbre_bareme)
-            window.grab_set()
-
-
 class Enter_Bareme(tk.Toplevel):
     def __init__(self, parent : Create_DS, arbre : Bareme):
         super().__init__(parent)
@@ -230,7 +238,7 @@ class Enter_Bareme(tk.Toplevel):
                             relief="groove", padding=5)
             lbl.grid(row=2*(i//N_col), column=i%N_col, sticky="nsew", padx=2, pady=2)
             # Ligne 2 : valeurs modifiables
-            var = tk.StringVar(value="0")
+            var = tk.StringVar(value=bareme[i])
             var.trace_add('write',self.redo_the_sum)
             # Si valeur change
             entry = ttk.Entry(self, textvariable=var, justify="center")
@@ -262,6 +270,8 @@ class Enter_Bareme(tk.Toplevel):
                 command=self.validate)
         self.validate_button.grid(row=2*((N_notes-1)//(N_col))+5, column=0, columnspan=N_col, sticky="ew", pady=5)
         self.validate_button.state(['disabled'])
+        
+        self.redo_the_sum()
 
     def validate(self) -> list:
         liste = []

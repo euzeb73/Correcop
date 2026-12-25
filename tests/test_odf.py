@@ -14,7 +14,7 @@ import odfdo
 
 from odfdo import Document,Header
 
-doc = Document("./test_plus_dur.odt")
+doc = Document("./tests/test_plus_dur.odt")
 questions = doc.body.get_headers(outline_level = 3)
 # 1 c'est les parties I II III
 # 2 c'est les exos 1,2 ...
